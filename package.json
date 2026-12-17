@@ -1,0 +1,59 @@
+{
+  "name": "dsh-mobile-selection-quote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile-only selection dock above the composer: shows the selected chat text and inserts it as an official quote.",
+  "license": "MIT",
+  "author": "ryanmovie",
+  "homepage": "https://github.com/ryanmovie/dsh-mobile-selection-quote#readme",
+  "bugs": {
+    "url": "https://github.com/ryanmovie/dsh-mobile-selection-quote/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ryanmovie/dsh-mobile-selection-quote.git"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "mobile",
+    "pwa",
+    "selection",
+    "quote"
+  ],
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-responsive",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

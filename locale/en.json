@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mobile selection quote",
+    "description": "On a phone, select chat text and a dock above the composer (before the timeline card) shows the excerpt with a Quote button that inserts it into the composer. Mobile only: the official floating quote pill is hidden there, while the desktop keeps it. The excerpt shows one line with a fade; the full selection is quoted."
+  }
+}
