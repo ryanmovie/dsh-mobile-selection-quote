@@ -37,7 +37,9 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "screenshots.json",
+    "assets"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.3"
