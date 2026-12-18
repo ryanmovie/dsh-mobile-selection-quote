@@ -16,34 +16,42 @@ window.__ModuleLoader__.load({
     const NS = 'mobileSelectionQuote'
     const zh = {
       'quote': '引用',
+      'sidechat': '侧聊',
       'label': '选中的文本',
     }
     const en = {
       'quote': 'Quote',
+      'sidechat': 'Side chat',
       'label': 'Selected text',
     }
     const ja = {
       'quote': '引用',
+      'sidechat': 'サイドチャット',
       'label': '選択したテキスト',
     }
     const de = {
       'quote': 'Zitieren',
+      'sidechat': 'Seitenchat',
       'label': 'Ausgewählter Text',
     }
     const es = {
       'quote': 'Citar',
+      'sidechat': 'Charla lateral',
       'label': 'Texto seleccionado',
     }
     const fr = {
       'quote': 'Citer',
+      'sidechat': 'Chat latéral',
       'label': 'Texte sélectionné',
     }
     const pt = {
       'quote': 'Citar',
+      'sidechat': 'Chat lateral',
       'label': 'Texto selecionado',
     }
     const ru = {
       'quote': 'Цитировать',
+      'sidechat': 'Боковой чат',
       'label': 'Выбранный текст',
     }
 
@@ -209,27 +217,46 @@ window.__ModuleLoader__.load({
       '.dsh-msq-bar{box-sizing:border-box;display:flex;align-items:center;gap:10px;height:36px;max-width:calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));margin:0 auto;padding:4px 5px 4px 12px;position:relative;isolation:isolate;--dsw-elevation-stroke-color:var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);box-shadow:var(--dsw-elevation-panel);background:var(--dsw-specific-menu);backdrop-filter:var(--dsw-menu-backdrop-filter);user-select:none;-webkit-user-select:none}',
       '.dsh-msq-mark{flex:none;color:var(--dsw-alias-label-secondary);font-size:16px;line-height:1}',
       '.dsh-msq-text{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip;-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 32px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 32px),transparent 100%)}',
-      '.dsh-msq-action{flex:none;height:28px;padding:0 12px;border:0;border-radius:999px;corner-shape:round;background:var(--dsw-alias-button-floating-fill);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;box-shadow:var(--dsw-elevation-panel);cursor:pointer;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+      '.dsh-msq-actions{flex:none;display:flex;height:28px;border-radius:999px;corner-shape:round;overflow:hidden;background:var(--dsw-alias-button-floating-fill);box-shadow:var(--dsw-elevation-panel)}',
+      '.dsh-msq-action{box-sizing:border-box;flex:none;height:28px;padding:4px 10px;border:0;background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;cursor:pointer;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+      '.dsh-msq-action+.dsh-msq-action{border-inline-start:0.5px solid var(--dsw-alias-border-l3)}',
       '.dsh-msq-action:active{background:var(--dsw-alias-button-floating-hover)}',
-      '.dsh-msq-action:focus-visible{outline:2px solid var(--dsw-alias-link);outline-offset:2px}',
+      '.dsh-msq-action:focus-visible{outline:2px solid var(--dsw-alias-link);outline-offset:-2px}',
       '[data-selection-action-bar]{display:none !important}',
     ].join('\n')
 
     function SelectionQuoteDock(props) {
-      const { useMobile, useSession, inputActions, sessionId, t } = props
+      const { useMobile, useSession, inputActions, sessionId, t, findSidechatButton } = props
       const mobile = useMobile()
       const enabled = useSession(state => !state.removed && (state.subagent === null
         || state.subagent.address.mode === 'continuable'))
       const [text, setText] = React.useState('')
+      const [hasSidechat, setHasSidechat] = React.useState(false)
 
       // Per-view state: a new Session mounts a fresh dock with an empty text,
       // and the previous view's timer and listener are disposed with it.
       React.useEffect(() => {
-        if (!mobile || !enabled) { setText(''); return }
+        if (!mobile || !enabled) { setText(''); setHasSidechat(false); return }
         let timer
+        const refreshSidechat = () => setHasSidechat(findSidechatButton() !== null)
+        const observer = new MutationObserver(refreshSidechat)
         const update = () => {
           timer = undefined
-          setText(readSelectedText())
+          const selected = readSelectedText()
+          setText(selected)
+          if (selected === '') {
+            observer.disconnect()
+            setHasSidechat(false)
+          } else {
+            // The official action may mount or change after our debounce.
+            observer.observe(document.body, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ['aria-label', 'disabled', 'data-selection-action-bar'],
+            })
+            refreshSidechat()
+          }
         }
         const schedule = () => {
           if (timer !== undefined) clearTimeout(timer)
@@ -239,8 +266,9 @@ window.__ModuleLoader__.load({
         return () => {
           document.removeEventListener('selectionchange', schedule)
           if (timer !== undefined) clearTimeout(timer)
+          observer.disconnect()
         }
-      }, [mobile, enabled, sessionId])
+      }, [mobile, enabled, sessionId, findSidechatButton])
 
       if (!mobile || !enabled) return null
 
@@ -264,12 +292,20 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dsh-msq-bar' },
                 h('span', { className: 'dsh-msq-mark', 'aria-hidden': true }, '\u275d'),
                 h('span', { className: 'dsh-msq-text' }, text),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-msq-action',
-                  onPointerDown: event => { event.preventDefault() },
-                  onClick: quote,
-                }, t('quote')),
+                h('div', { className: 'dsh-msq-actions' },
+                  hasSidechat && h('button', {
+                    type: 'button',
+                    className: 'dsh-msq-action',
+                    'data-dsh-msq-sidechat': '',
+                    onClick: () => findSidechatButton()?.click(),
+                  }, t('sidechat')),
+                  h('button', {
+                    type: 'button',
+                    className: 'dsh-msq-action',
+                    onPointerDown: event => { event.preventDefault() },
+                    onClick: quote,
+                  }, t('quote')),
+                ),
               ),
             ),
       )
@@ -278,10 +314,44 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'uiResponsive'],
       apply(ctx) {
+        const findSidechatButton = () => {
+          let title
+          try {
+            title = ctx.locale.bind('sidechat')('title')
+          } catch {
+            return null
+          }
+          if (typeof title !== 'string' || title === '') return null
+          for (const bar of document.querySelectorAll('[data-selection-action-bar]')) {
+            // The first button is the official quote action.
+            const buttons = [...bar.querySelectorAll('button')].slice(1)
+            const button = buttons.find(candidate => !candidate.disabled
+              && candidate.getAttribute('aria-label') === title)
+            if (button) return button
+          }
+          return null
+        }
+
         ctx.effect(
           () => ctx.locale.register(NS, { zh, en, ja, de, es, fr, pt, ru }),
           'mobile-selection-quote: dictionaries',
         )
+
+        // The official chat surface dismisses on document-capture pointerdown.
+        // Keep that surface alive only for our dock's sidechat button so its
+        // click can invoke the official action before selection is dismissed.
+        ctx.effect(() => {
+          const onPointerDown = event => {
+            if (!(event.target instanceof Element)) return
+            if (event.target.closest('[data-dsh-msq-sidechat]') === null) return
+            event.preventDefault()
+            event.stopPropagation()
+          }
+          window.addEventListener('pointerdown', onPointerDown, { capture: true })
+          return () => {
+            window.removeEventListener('pointerdown', onPointerDown, { capture: true })
+          }
+        }, 'mobile-selection-quote: sidechat pointerdown')
 
         ctx.slots.inject('conversation.input.dock', () =>
           ctx.slots.register({
@@ -289,7 +359,7 @@ window.__ModuleLoader__.load({
             id: 'mobile-selection-quote',
             order: 15,
             locale: NS,
-          }, SelectionQuoteDock))
+          }, props => h(SelectionQuoteDock, { ...props, findSidechatButton })))
       },
     }
   },
